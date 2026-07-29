@@ -9,7 +9,7 @@ import type {
 
 const MODEL_API_MAP: Record<string, { endpoint: string; keyEnv: string }> = {
   sensenova: { endpoint: '/sense/chat/completions', keyEnv: 'VITE_SENSENOVA_KEY' },
-  openmodel: { endpoint: '/openmodel/chat/completions', keyEnv: 'VITE_OPENMODEL_KEY' },
+  openmodel: { endpoint: '/openmodel/responses', keyEnv: 'VITE_OPENMODEL_KEY' },
 }
 
 function parseModelId(modelId: string): { provider: string; model: string } {
@@ -26,24 +26,18 @@ export async function* streamChat(
   const { provider, model } = parseModelId(options?.model || 'deepseek-v4-flash')
   const apiConfig = MODEL_API_MAP[provider] || MODEL_API_MAP.openmodel
   const API_KEY = import.meta.env[apiConfig.keyEnv] || ''
-  const response = await fetch(
-    apiConfig.endpoint,
-    {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${API_KEY}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        stream: true,
-        temperature: options?.temperature ?? 0.7,
-        max_tokens: options?.max_tokens ?? 4096,
-      }),
-      signal,
-    },
-  )
+
+  const isResponsesApi = provider === 'openmodel'
+  const body = isResponsesApi
+    ? { model, input: messages, stream: true, temperature: options?.temperature ?? 0.7, max_output_tokens: options?.max_tokens ?? 4096 }
+    : { model, messages, stream: true, temperature: options?.temperature ?? 0.7, max_tokens: options?.max_tokens ?? 4096 }
+
+  const response = await fetch(apiConfig.endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${API_KEY}` },
+    body: JSON.stringify(body),
+    signal,
+  })
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}))
@@ -61,12 +55,29 @@ export async function* streamChat(
       buffer += decoder.decode(value, { stream: true })
       const lines = buffer.split('\n')
       buffer = lines.pop() || ''
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith('data: ')) continue
-        const data = trimmed.slice(6)
-        if (data === '[DONE]') return
-        yield JSON.parse(data)
+
+      if (isResponsesApi) {
+        let currentEvent = ''
+        for (const line of lines) {
+          const t = line.trim()
+          if (t.startsWith('event: ')) { currentEvent = t.slice(7); continue }
+          if (t.startsWith('data: ')) {
+            const data = t.slice(6)
+            if (currentEvent === 'response.output_text.delta') {
+              const d = JSON.parse(data)
+              yield { id: '', choices: [{ index: 0, delta: { content: d.delta }, finish_reason: null }] }
+            }
+            if (currentEvent === 'response.done') return
+          }
+        }
+      } else {
+        for (const line of lines) {
+          const trimmed = line.trim()
+          if (!trimmed || !trimmed.startsWith('data: ')) continue
+          const data = trimmed.slice(6)
+          if (data === '[DONE]') return
+          yield JSON.parse(data)
+        }
       }
     }
   } finally {
