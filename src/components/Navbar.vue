@@ -12,8 +12,8 @@
       <div class="model-selector">
         <CaretDownOutlined class="model-icon" />
         <select v-model="appStore.currentModel" class="model-select" @change="handleModelChange">
-          <option value="deepseek-chat">DeepSeek Chat</option>
-          <option value="deepseek-reasoner">DeepSeek Reasoner</option>
+          <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+          <option value="deepseek-v4-pro">DeepSeek V4 Pro</option>
         </select>
       </div>
     </div>

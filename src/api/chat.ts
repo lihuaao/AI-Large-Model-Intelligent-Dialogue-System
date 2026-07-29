@@ -22,7 +22,7 @@ export async function* streamChat(
         Authorization: `Bearer ${API_KEY}`,
       },
       body: JSON.stringify({
-        model: options?.model || 'deepseek-chat',
+        model: options?.model || 'deepseek-v4-flash',
         messages,
         stream: true,
         temperature: options?.temperature ?? 0.7,
@@ -71,7 +71,7 @@ export async function createConversation(data: Partial<Conversation>): Promise<C
     id: crypto.randomUUID(),
     title: '新对话',
     messages: [],
-    model: 'deepseek-chat',
+    model: 'deepseek-v4-flash',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     ...data,
@@ -102,8 +102,8 @@ export async function fetchGroups(): Promise<ConversationGroup[]> {
 
 export async function fetchModels(): Promise<ModelConfig[]> {
   return [
-    { provider: 'deepseek', model: 'deepseek-chat', label: 'DeepSeek Chat', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
-    { provider: 'deepseek', model: 'deepseek-reasoner', label: 'DeepSeek Reasoner', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
+    { provider: 'deepseek', model: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
+    { provider: 'deepseek', model: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
   ]
 }
 

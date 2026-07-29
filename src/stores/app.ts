@@ -5,7 +5,7 @@ import type { ThemeMode, ModelConfig, Conversation } from '@/types/chat'
 export const useAppStore = defineStore('app', () => {
   const theme = ref<ThemeMode>((localStorage.getItem('theme') as ThemeMode) || 'light')
   const sidebarCollapsed = ref(false)
-  const currentModel = ref<string>('deepseek-chat')
+  const currentModel = ref<string>('deepseek-v4-flash')
   const models = ref<ModelConfig[]>([])
   const conversations = ref<Conversation[]>([])
   const currentConversationId = ref<string | null>(null)

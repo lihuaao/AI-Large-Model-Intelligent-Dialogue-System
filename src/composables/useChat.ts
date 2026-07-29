@@ -46,7 +46,7 @@ export function useChat() {
       if (systemMsg) msgs.push(systemMsg)
       msgs.push(...trimmed)
     }
-    return { model: 'deepseek-chat', messages: msgs, stream: true, temperature: 0.7, max_tokens: 4096 }
+    return { model: 'deepseek-v4-flash', messages: msgs, stream: true, temperature: 0.7, max_tokens: 4096 }
   }
 
   let lastSendTime = 0
