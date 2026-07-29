@@ -1,101 +1,126 @@
+import { get, post, del as delReq, API_BASE } from './request'
+import type {
+  Conversation,
+  ConversationGroup,
+  Message,
+  ChatCompletionChunk,
+  ModelConfig,
+  SystemPrompt,
+} from '@/types/chat'
 import { withRetry } from '@/utils/retry'
-import type { ChatCompletionRequest, ChatCompletionChunk } from '@/types/chat'
-import { message } from 'ant-design-vue'
 
 export class ChatAPIError extends Error {
-  constructor(
-    message: string,
-    public status: number,
-    public code?: string,
-  ) {
+  constructor(message: string) {
     super(message)
     this.name = 'ChatAPIError'
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api'
-const API_KEY = import.meta.env.VITE_API_KEY || ''
+export async function fetchConversations(): Promise<Conversation[]> {
+  return get('/conversations')
+}
 
-function buildHeaders(): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    Accept: 'text/event-stream',
-  }
-  if (API_KEY) {
-    headers['Authorization'] = `Bearer ${API_KEY}`
-  }
-  return headers
+export async function fetchConversation(id: string): Promise<Conversation> {
+  return get(`/conversations/${id}`)
+}
+
+export async function createConversation(data: Partial<Conversation>): Promise<Conversation> {
+  return post('/conversations', data)
+}
+
+export async function updateConversation(id: string, data: Partial<Conversation>): Promise<Conversation> {
+  return post(`/conversations/${id}`, data)
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+  return delReq(`/conversations/${id}`)
+}
+
+export async function fetchGroups(): Promise<ConversationGroup[]> {
+  return get('/conversations/groups')
+}
+
+export async function createGroup(data: Partial<ConversationGroup>): Promise<ConversationGroup> {
+  return post('/conversations/groups', data)
+}
+
+export async function deleteGroup(id: string): Promise<void> {
+  return delReq(`/conversations/groups/${id}`)
+}
+
+export async function clearConversationMessages(id: string): Promise<void> {
+  return post(`/conversations/${id}/clear`)
+}
+
+export async function exportConversation(id: string, format: 'markdown' | 'txt' | 'docx'): Promise<Blob> {
+  const response = await fetch(`${API_BASE}/conversations/${id}/export?format=${format}`, {
+    headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+  })
+  return response.blob()
+}
+
+export async function fetchModels(): Promise<ModelConfig[]> {
+  return get('/models')
+}
+
+export async function fetchSystemPrompts(): Promise<SystemPrompt[]> {
+  return get('/prompts')
+}
+
+export async function saveSystemPrompt(data: Partial<SystemPrompt>): Promise<SystemPrompt> {
+  return post('/prompts', data)
+}
+
+export async function deleteSystemPrompt(id: string): Promise<void> {
+  return delReq(`/prompts/${id}`)
+}
+
+export async function sendFeedback(messageId: string, feedback: 'like' | 'dislike'): Promise<void> {
+  return post(`/messages/${messageId}/feedback`, { feedback })
 }
 
 export async function* streamChat(
-  request: ChatCompletionRequest,
+  conversationId: string,
+  body: { model: string; messages: { role: string; content: string }[]; temperature?: number; max_tokens?: number },
   signal: AbortSignal,
-): AsyncGenerator<ChatCompletionChunk, void, unknown> {
-  const requestFn = async (abortSignal: AbortSignal): Promise<Response> => {
-    const response = await fetch(`${API_BASE}/chat/completions`, {
-      method: 'POST',
-      headers: buildHeaders(),
-      body: JSON.stringify({ ...request, stream: true }),
-      signal: abortSignal,
-    })
-
-    if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({}))
-      throw new ChatAPIError(
-        errorBody?.error?.message || `HTTP ${response.status}: ${response.statusText}`,
-        response.status,
-        errorBody?.error?.code,
-      )
-    }
-
-    return response
-  }
-
-  const response = await withRetry(requestFn, signal, {
-    maxRetries: 3,
-    baseDelay: 1000,
-    onRetry: (attempt, err) => {
-      console.warn(`[ChatAPI] Retry attempt ${attempt} after error:`, err.message)
+): AsyncGenerator<ChatCompletionChunk> {
+  const response = await withRetry(
+    async (abortSignal) => {
+      const res = await fetch(`${API_BASE}/conversations/${conversationId}/chat`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token')}`,
+        },
+        body: JSON.stringify({ ...body, stream: true }),
+        signal: abortSignal,
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err?.message || `HTTP ${res.status}`)
+      }
+      return res
     },
-  })
+    signal,
+    { maxRetries: 3, baseDelay: 1000, onRetry: (a) => console.warn(`Retry ${a}`) },
+  )
 
-  const reader = response.body?.getReader()
-  if (!reader) throw new ChatAPIError('Response body is not readable', 500)
-
+  const reader = response.body!.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
 
-  try {
-    while (true) {
-      const { done, value } = await reader.read()
-      if (done) break
-
-      buffer += decoder.decode(value, { stream: true })
-      const lines = buffer.split('\n')
-      buffer = lines.pop() || ''
-
-      for (const line of lines) {
-        const trimmed = line.trim()
-        if (!trimmed || !trimmed.startsWith('data: ')) continue
-
-        const data = trimmed.slice(6)
-        if (data === '[DONE]') return
-
-        try {
-          const chunk: ChatCompletionChunk = JSON.parse(data)
-          yield chunk
-        } catch {
-          console.warn('[ChatAPI] Failed to parse chunk:', data)
-        }
-      }
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() || ''
+    for (const line of lines) {
+      const t = line.trim()
+      if (!t || !t.startsWith('data: ')) continue
+      const data = t.slice(6)
+      if (data === '[DONE]') return
+      yield JSON.parse(data)
     }
-  } catch (err: any) {
-    if (err.name === 'AbortError') {
-      message.warning('请求已中断')
-      return
-    }
-    throw err
-  } finally {
-    reader.releaseLock()
   }
 }

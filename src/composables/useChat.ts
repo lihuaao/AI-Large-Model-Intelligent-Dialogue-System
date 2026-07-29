@@ -31,6 +31,7 @@ export function useChat() {
   function addMessage(role: Role, content: string, status: Message['status'] = 'done'): Message {
     const msg: Message = {
       id: generateId(),
+      conversationId: '',
       role,
       content,
       status,
@@ -99,7 +100,7 @@ export function useChat() {
 
     try {
       const request = buildRequest()
-      for await (const chunk of streamChat(request, controller.signal)) {
+      for await (const chunk of streamChat('', request, controller.signal)) {
         const delta = chunk.choices?.[0]?.delta?.content
         if (delta) {
           fullContent += delta
