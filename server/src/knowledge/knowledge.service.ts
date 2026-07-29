@@ -1,12 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 
-interface KnowledgeBase {
+// 知识库实体类型
+export interface KnowledgeBase {
   id: string; name: string; description: string; status: string; permission: string
   documentCount: number; vectorCount: number; embeddingModel: string
   chunkSize: number; chunkOverlap: number; createdAt: string; updatedAt: string
 }
 
-interface Document {
+// 文档实体类型
+export interface Document {
   id: string; knowledgeBaseId: string; name: string; type: string
   size: number; status: string; chunkCount: number; error?: string; progress: number; createdAt: string
 }
@@ -17,17 +19,20 @@ export class KnowledgeService {
   private documents: Document[] = []
   private counter = 0
 
-  private generateId() { return String(++this.counter) }
+  private generateId(): string { return String(++this.counter) }
 
-  async getBases() { return this.bases }
+  // 获取知识库列表
+  async getBases(): Promise<KnowledgeBase[]> { return this.bases }
 
-  async getBase(id: string) {
+  // 获取单个知识库详情
+  async getBase(id: string): Promise<KnowledgeBase> {
     const base = this.bases.find((b) => b.id === id)
     if (!base) throw new NotFoundException('知识库不存在')
     return base
   }
 
-  async createBase(body: { name: string; description?: string; permission?: string }) {
+  // 创建知识库
+  async createBase(body: { name: string; description?: string; permission?: string }): Promise<KnowledgeBase> {
     const base: KnowledgeBase = {
       id: this.generateId(), name: body.name, description: body.description || '',
       status: 'ready', permission: body.permission || 'private',
@@ -39,22 +44,26 @@ export class KnowledgeService {
     return base
   }
 
-  async updateBase(id: string, body: any) {
+  // 更新知识库
+  async updateBase(id: string, body: any): Promise<KnowledgeBase> {
     const base = await this.getBase(id)
     Object.assign(base, body)
     return base
   }
 
-  async deleteBase(id: string) {
+  // 删除知识库（级联删除关联文档）
+  async deleteBase(id: string): Promise<void> {
     this.bases = this.bases.filter((b) => b.id !== id)
     this.documents = this.documents.filter((d) => d.knowledgeBaseId !== id)
   }
 
-  async getDocuments(knowledgeBaseId: string) {
+  // 获取知识库下的文档列表
+  async getDocuments(knowledgeBaseId: string): Promise<Document[]> {
     return this.documents.filter((d) => d.knowledgeBaseId === knowledgeBaseId)
   }
 
-  async uploadDocument(knowledgeBaseId: string, file: Express.Multer.File) {
+  // 上传文档
+  async uploadDocument(knowledgeBaseId: string, file: Express.Multer.File): Promise<Document> {
     await this.getBase(knowledgeBaseId)
     const doc: Document = {
       id: this.generateId(), knowledgeBaseId,
@@ -64,6 +73,7 @@ export class KnowledgeService {
     }
     this.documents.push(doc)
 
+    // 模拟异步解析过程
     setTimeout(() => {
       doc.status = 'ready'
       doc.chunkCount = Math.ceil(file.size / 512)
@@ -75,11 +85,13 @@ export class KnowledgeService {
     return doc
   }
 
-  async deleteDocument(knowledgeBaseId: string, docId: string) {
+  // 删除文档
+  async deleteDocument(knowledgeBaseId: string, docId: string): Promise<void> {
     this.documents = this.documents.filter((d) => d.id !== docId && d.knowledgeBaseId === knowledgeBaseId)
   }
 
-  async reparseDocument(knowledgeBaseId: string, docId: string) {
+  // 重新解析文档
+  async reparseDocument(knowledgeBaseId: string, docId: string): Promise<void> {
     const doc = this.documents.find((d) => d.id === docId && d.knowledgeBaseId === knowledgeBaseId)
     if (doc) {
       doc.status = 'parsing'
@@ -88,12 +100,14 @@ export class KnowledgeService {
     }
   }
 
-  async updateStrategy(knowledgeBaseId: string, body: any) {
+  // 更新解析策略
+  async updateStrategy(knowledgeBaseId: string, body: any): Promise<void> {
     const base = await this.getBase(knowledgeBaseId)
     Object.assign(base, body)
   }
 
-  async search(body: { knowledgeBaseIds: string[]; query: string; topK: number }) {
+  // 知识库检索（召回 TopK 相关片段）
+  async search(body: { knowledgeBaseIds: string[]; query: string; topK: number }): Promise<any[]> {
     return this.documents
       .filter((d) => body.knowledgeBaseIds.includes(d.knowledgeBaseId) && d.status === 'ready')
       .slice(0, body.topK)
@@ -105,7 +119,8 @@ export class KnowledgeService {
       }))
   }
 
-  async testRetrieval(body: { knowledgeBaseId: string; query: string; topK: number; hybrid: boolean }) {
+  // 检索效果测试接口
+  async testRetrieval(body: { knowledgeBaseId: string; query: string; topK: number; hybrid: boolean }): Promise<any[]> {
     return this.search({ knowledgeBaseIds: [body.knowledgeBaseId], query: body.query, topK: body.topK })
   }
 }

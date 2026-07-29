@@ -1,110 +1,94 @@
 <template>
-  <div class="navbar">
+  <header class="navbar">
     <div class="navbar-left">
-      <Button type="text" @click="appStore.toggleSidebar">
+      <button class="sidebar-toggle" @click="appStore.toggleSidebar">
         <MenuFoldOutlined v-if="appStore.sidebarCollapsed" />
         <MenuUnfoldOutlined v-else />
-      </Button>
-      <Select
-        v-model:value="appStore.currentModel"
-        style="width: 200px; margin-left: 12px"
-        size="small"
-        @change="handleModelChange"
-      >
-        <SelectOptGroup label="DeepSeek">
-          <SelectOption value="deepseek-chat">DeepSeek Chat</SelectOption>
-          <SelectOption value="deepseek-reasoner">DeepSeek Reasoner</SelectOption>
-        </SelectOptGroup>
-        <SelectOptGroup label="通义千问">
-          <SelectOption value="qwen-max">Qwen-Max</SelectOption>
-          <SelectOption value="qwen-plus">Qwen-Plus</SelectOption>
-        </SelectOptGroup>
-        <SelectOptGroup label="本地模型">
-          <SelectOption value="ollama/llama3">Ollama Llama3</SelectOption>
-        </SelectOptGroup>
-      </Select>
+      </button>
+      <div class="brand">
+        <div class="brand-icon">AI</div>
+        <span class="brand-name">智能对话</span>
+      </div>
+      <div class="model-selector">
+        <CaretDownOutlined class="model-icon" />
+        <select v-model="appStore.currentModel" class="model-select" @change="handleModelChange">
+          <option value="deepseek-chat">DeepSeek Chat</option>
+          <option value="deepseek-reasoner">DeepSeek Reasoner</option>
+        </select>
+      </div>
     </div>
     <div class="navbar-right">
-      <Tooltip title="语音对话">
-        <Button type="text" @click="$emit('voice')"><AudioOutlined /></Button>
-      </Tooltip>
-      <Tooltip :title="appStore.isDark ? '浅色模式' : '深色模式'">
-        <Button type="text" @click="appStore.toggleTheme">
-          <span v-if="appStore.isDark" style="font-size: 16px">☀️</span>
-          <span v-else style="font-size: 16px">🌙</span>
-        </Button>
-      </Tooltip>
-      <Tooltip title="全局设置">
-        <Button type="text" @click="showSettings = true"><SettingOutlined /></Button>
-      </Tooltip>
-      <Dropdown>
-        <a class="user-dropdown">
-          <Avatar size="small" icon="user" style="background: #1677ff" />
-          <span style="margin-left: 6px">用户</span>
-        </a>
-        <template #overlay>
-          <Menu>
-            <MenuItem key="profile" @click="router.push('/user/profile')">个人中心</MenuItem>
-            <MenuItem key="favorites" @click="router.push('/user/favorites')">我的收藏</MenuItem>
-            <MenuItem key="settings" @click="router.push('/user/settings')">偏好设置</MenuItem>
-            <MenuDivider />
-            <MenuItem key="admin" v-if="isAdmin" @click="router.push('/admin')">管理后台</MenuItem>
-            <MenuItem key="logout" @click="handleLogout">退出登录</MenuItem>
-          </Menu>
-        </template>
-      </Dropdown>
+      <button class="icon-btn" @click="showSettings = true" title="模型参数">
+        <SlidersOutlined />
+      </button>
+      <button class="icon-btn" @click="appStore.toggleTheme" title="切换主题">
+        <span v-if="appStore.isDark">☀️</span>
+        <span v-else>🌙</span>
+      </button>
+      <a-button type="primary" shape="round" size="small" style="margin-left: 4px">登录</a-button>
     </div>
 
-    <Modal v-model:visible="showSettings" title="全局设置" footer null width="600">
+    <a-drawer v-model:open="showSettings" title="模型参数" placement="right" width="380">
       <ModelSettingsPanel />
-    </Modal>
-  </div>
+    </a-drawer>
+  </header>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { message } from 'ant-design-vue'
 import {
-  MenuFoldOutlined, MenuUnfoldOutlined, AudioOutlined,
-  SettingOutlined,
+  MenuFoldOutlined, MenuUnfoldOutlined, CaretDownOutlined, SlidersOutlined,
 } from '@ant-design/icons-vue'
 import ModelSettingsPanel from '@/components/ModelSettingsPanel.vue'
 
-const router = useRouter()
 const appStore = useAppStore()
 const showSettings = ref(false)
-const isAdmin = ref(localStorage.getItem('role') === 'admin')
 
-function handleModelChange(val: string) {
-  message.success(`已切换至 ${val}`)
-}
-
-function handleLogout() {
-  localStorage.removeItem('token')
-  router.push('/login')
+function handleModelChange() {
+  message.success({ content: '模型已切换', key: 'model' })
 }
 </script>
 
 <style scoped>
 .navbar {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 24px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  height: 60px; display: flex; align-items: center; justify-content: space-between;
+  padding: 0 20px; background: #fff;
+  border-bottom: 1px solid #e9edf4;
+  flex-shrink: 0;
 }
-.navbar-left, .navbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.navbar-left { display: flex; align-items: center; gap: 12px; }
+.sidebar-toggle {
+  width: 34px; height: 34px; border: none; background: transparent;
+  border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #64748b; transition: all 0.15s;
 }
-.user-dropdown {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
+.sidebar-toggle:hover { background: #f1f5f9; color: #334155; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.brand-icon {
+  width: 32px; height: 32px; border-radius: 10px;
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #fff; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
 }
+.brand-name { font-weight: 600; font-size: 16px; color: #1e293b; }
+.model-selector {
+  display: flex; align-items: center; gap: 6px;
+  background: #f1f5f9; border-radius: 8px; padding: 4px 10px;
+  border: 1px solid #e2e8f0;
+}
+.model-icon { font-size: 12px; color: #94a3b8; }
+.model-select {
+  border: none; background: transparent; font-size: 13px; color: #334155;
+  outline: none; cursor: pointer; padding: 2px 0;
+  font-family: inherit;
+}
+.navbar-right { display: flex; align-items: center; gap: 4px; }
+.icon-btn {
+  width: 34px; height: 34px; border: none; background: transparent;
+  border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; color: #64748b; transition: all 0.15s;
+}
+.icon-btn:hover { background: #f1f5f9; color: #4f46e5; }
 </style>

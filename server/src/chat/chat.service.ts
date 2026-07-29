@@ -1,7 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { Response } from 'express'
 
-interface Message {
+// 消息实体类型
+export interface Message {
   id: string
   role: string
   content: string
@@ -12,7 +13,8 @@ interface Message {
   references?: any[]
 }
 
-interface Conversation {
+// 会话实体类型
+export interface Conversation {
   id: string
   title: string
   groupId?: string
@@ -23,13 +25,15 @@ interface Conversation {
   pinned?: boolean
 }
 
-interface Group {
+// 分组实体类型
+export interface Group {
   id: string
   name: string
   icon?: string
 }
 
-interface SystemPrompt {
+// 系统提示词实体类型
+export interface SystemPrompt {
   id: string
   name: string
   content: string

@@ -1,47 +1,45 @@
 <template>
-  <div class="model-settings">
-    <Divider orientation="left">模型参数</Divider>
-    <Form layout="vertical">
-      <FormItem label="温度 (Temperature)">
-        <Slider v-model:value="params.temperature" :min="0" :max="2" :step="0.1" />
-        <div class="param-label"><span>严谨</span><span>创意</span></div>
-      </FormItem>
-      <FormItem label="最大输出长度 (Max Tokens)">
-        <Slider v-model:value="params.maxTokens" :min="256" :max="8192" :step="256" />
-      </FormItem>
-      <FormItem label="Top-P">
-        <Slider v-model:value="params.topP" :min="0" :max="1" :step="0.05" />
-      </FormItem>
-      <FormItem label="频率惩罚">
-        <Slider v-model:value="params.frequencyPenalty" :min="-2" :max="2" :step="0.1" />
-      </FormItem>
-      <FormItem label="存在惩罚">
-        <Slider v-model:value="params.presencePenalty" :min="-2" :max="2" :step="0.1" />
-      </FormItem>
-      <Button @click="resetDefaults">重置为默认</Button>
-    </Form>
+  <div class="settings-panel">
+    <div class="setting-section">
+      <div class="setting-header">模型参数</div>
+      <div class="setting-item">
+        <div class="setting-label">温度 <span class="setting-value">{{ params.temperature }}</span></div>
+        <a-slider v-model:value="params.temperature" :min="0" :max="2" :step="0.1" />
+        <div class="setting-hint">较低的值使输出更确定，较高的值使输出更随机</div>
+      </div>
+      <div class="setting-item">
+        <div class="setting-label">最大长度 <span class="setting-value">{{ params.maxTokens }}</span></div>
+        <a-slider v-model:value="params.maxTokens" :min="256" :max="8192" :step="256" />
+      </div>
+      <div class="setting-item">
+        <div class="setting-label">Top-P <span class="setting-value">{{ params.topP }}</span></div>
+        <a-slider v-model:value="params.topP" :min="0" :max="1" :step="0.05" />
+      </div>
+      <a-button size="small" style="margin-top: 8px" @click="resetDefaults">重置默认</a-button>
+    </div>
 
-    <Divider orientation="left">系统提示词</Divider>
-    <Select
-      v-model:value="selectedPromptId"
-      style="width: 100%; margin-bottom: 12px"
-      placeholder="选择角色模板"
-      @change="handlePromptChange"
-    >
-      <SelectOption
-        v-for="p in chatStore.systemPrompts"
-        :key="p.id"
-        :value="p.id"
-      >{{ p.name }}</SelectOption>
-    </Select>
-    <Textarea
-      v-model:value="customPrompt"
-      :rows="4"
-      placeholder="自定义系统提示词…"
-    />
-    <div style="margin-top: 8px; display: flex; gap: 8px">
-      <Button size="small" @click="saveAsPrompt">保存为模板</Button>
-      <Button size="small" @click="chatStore.currentPrompt = null">清空角色设定</Button>
+    <div class="setting-section">
+      <div class="setting-header">系统提示词</div>
+      <div class="prompt-select">
+        <a-select
+          v-model:value="selectedPromptId"
+          style="width: 100%"
+          placeholder="选择一个角色模板"
+          @change="handlePromptChange"
+        >
+          <a-select-option v-for="p in chatStore.systemPrompts" :key="p.id" :value="p.id">{{ p.name }}</a-select-option>
+        </a-select>
+      </div>
+      <textarea
+        v-model="customPrompt"
+        class="prompt-input"
+        placeholder="自定义系统提示词，定义 AI 的角色和行为…"
+        rows="4"
+      />
+      <div class="prompt-actions">
+        <a-button size="small" @click="saveAsPrompt">保存为模板</a-button>
+        <a-button size="small" danger @click="clearPrompt">清除</a-button>
+      </div>
     </div>
   </div>
 </template>
@@ -49,25 +47,18 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from 'vue'
 import { useChatStore } from '@/stores/chat'
+import { saveSystemPrompt } from '@/api/chat'
 import { message } from 'ant-design-vue'
-import * as chatApi from '@/api/chat'
 
 const chatStore = useChatStore()
 
-const params = ref({
-  temperature: 0.7,
-  maxTokens: 4096,
-  topP: 0.9,
-  frequencyPenalty: 0,
-  presencePenalty: 0,
-})
-
+const params = ref({ temperature: 0.7, maxTokens: 4096, topP: 0.9 })
 const selectedPromptId = ref<string | undefined>()
 const customPrompt = ref('')
 
 function resetDefaults() {
-  params.value = { temperature: 0.7, maxTokens: 4096, topP: 0.9, frequencyPenalty: 0, presencePenalty: 0 }
-  message.success('已重置为默认参数')
+  params.value = { temperature: 0.7, maxTokens: 4096, topP: 0.9 }
+  message.success('已重置')
 }
 
 function handlePromptChange(id: string) {
@@ -86,17 +77,35 @@ watch(customPrompt, (val) => {
 
 async function saveAsPrompt() {
   if (!customPrompt.value.trim()) return
-  const name = prompt('请输入模板名称')
+  const name = prompt('模板名称：')
   if (!name) return
-  await chatApi.saveSystemPrompt({ name, content: customPrompt.value })
+  await saveSystemPrompt({ name, content: customPrompt.value })
   await chatStore.loadPrompts()
   message.success('已保存')
+}
+
+function clearPrompt() {
+  customPrompt.value = ''
+  selectedPromptId.value = undefined
+  chatStore.currentPrompt = null
 }
 
 onMounted(() => chatStore.loadPrompts())
 </script>
 
 <style scoped>
-.model-settings { padding: 8px 0; }
-.param-label { display: flex; justify-content: space-between; font-size: 12px; color: #999; }
+.settings-panel { padding: 0; }
+.setting-section { margin-bottom: 24px; }
+.setting-header { font-size: 13px; font-weight: 600; color: #1e293b; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid #f1f5f9; }
+.setting-item { margin-bottom: 16px; }
+.setting-label { font-size: 13px; color: #475569; margin-bottom: 4px; display: flex; justify-content: space-between; }
+.setting-value { color: #4f46e5; font-weight: 600; font-size: 13px; }
+.setting-hint { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+.prompt-input {
+  width: 100%; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px;
+  font-size: 13px; line-height: 1.5; font-family: inherit; color: #1e293b; outline: none; resize: vertical;
+  transition: border-color 0.15s; margin-top: 8px;
+}
+.prompt-input:focus { border-color: #4f46e5; }
+.prompt-actions { display: flex; gap: 8px; margin-top: 8px; }
 </style>
