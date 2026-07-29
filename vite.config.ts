@@ -16,10 +16,10 @@ export default defineConfig({
         target: 'http://localhost:3001',
         changeOrigin: true,
       },
-      '/deepseek': {
-        target: 'https://api.deepseek.com',
+      '/sense': {
+        target: 'https://token.sensenova.cn/v1',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/deepseek/, ''),
+        rewrite: (path) => path.replace(/^\/sense/, ''),
       },
     },
   },

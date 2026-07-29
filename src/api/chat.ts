@@ -12,9 +12,9 @@ export async function* streamChat(
   signal: AbortSignal,
   options?: { model?: string; temperature?: number; max_tokens?: number },
 ): AsyncGenerator<ChatCompletionChunk> {
-  const API_KEY = import.meta.env.VITE_DEEPSEEK_KEY || ''
+  const API_KEY = import.meta.env.VITE_API_KEY || ''
   const response = await fetch(
-    '/deepseek/chat/completions',
+    '/sense/chat/completions',
     {
       method: 'POST',
       headers: {
