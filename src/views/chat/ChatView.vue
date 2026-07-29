@@ -70,7 +70,6 @@
         <div class="input-tools">
           <div class="tools-left">
             <button class="tool-btn" title="上传文件"><PaperClipOutlined /></button>
-            <button class="tool-btn" title="语音输入"><麦克风Outlined /></button>
           </div>
           <div class="tools-right">
             <button v-if="chatStore.loading" class="stop-btn" @click="chatStore.clearMessages()">
