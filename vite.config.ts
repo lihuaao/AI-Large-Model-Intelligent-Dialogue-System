@@ -16,10 +16,10 @@ export default defineConfig({
         target: 'http://localhost:3001',
         changeOrigin: true,
       },
-      '/sense': {
-        target: 'https://token.sensenova.cn/v1',
+      '/openmodel': {
+        target: 'https://api.openmodel.ai/v1',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/sense/, ''),
+        rewrite: (path) => path.replace(/^\/openmodel/, ''),
       },
     },
   },

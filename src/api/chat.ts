@@ -14,7 +14,7 @@ export async function* streamChat(
 ): AsyncGenerator<ChatCompletionChunk> {
   const API_KEY = import.meta.env.VITE_API_KEY || ''
   const response = await fetch(
-    '/sense/chat/completions',
+    '/openmodel/chat/completions',
     {
       method: 'POST',
       headers: {
@@ -102,8 +102,7 @@ export async function fetchGroups(): Promise<ConversationGroup[]> {
 
 export async function fetchModels(): Promise<ModelConfig[]> {
   return [
-    { provider: 'deepseek', model: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
-    { provider: 'deepseek', model: 'deepseek-v4-pro', label: 'DeepSeek V4 Pro', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
+    { provider: 'openmodel', model: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
   ]
 }
 
