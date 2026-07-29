@@ -12,7 +12,8 @@
       <div class="model-selector">
         <CaretDownOutlined class="model-icon" />
         <select v-model="appStore.currentModel" class="model-select" @change="handleModelChange">
-          <option value="deepseek-v4-flash">DeepSeek V4 Flash</option>
+          <option value="sensenova:deepseek-v4-flash">SenseNova DeepSeek V4 Flash</option>
+          <option value="openmodel:deepseek-v4-flash">OpenModel DeepSeek V4 Flash</option>
         </select>
       </div>
     </div>

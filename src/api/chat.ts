@@ -7,14 +7,27 @@ import type {
   Message,
 } from '@/types/chat'
 
+const MODEL_API_MAP: Record<string, { endpoint: string; keyEnv: string }> = {
+  sensenova: { endpoint: '/sense/chat/completions', keyEnv: 'VITE_SENSENOVA_KEY' },
+  openmodel: { endpoint: '/openmodel/chat/completions', keyEnv: 'VITE_OPENMODEL_KEY' },
+}
+
+function parseModelId(modelId: string): { provider: string; model: string } {
+  const idx = modelId.indexOf(':')
+  if (idx === -1) return { provider: 'openmodel', model: modelId }
+  return { provider: modelId.slice(0, idx), model: modelId.slice(idx + 1) }
+}
+
 export async function* streamChat(
   messages: { role: string; content: string }[],
   signal: AbortSignal,
   options?: { model?: string; temperature?: number; max_tokens?: number },
 ): AsyncGenerator<ChatCompletionChunk> {
-  const API_KEY = import.meta.env.VITE_API_KEY || ''
+  const { provider, model } = parseModelId(options?.model || 'deepseek-v4-flash')
+  const apiConfig = MODEL_API_MAP[provider] || MODEL_API_MAP.openmodel
+  const API_KEY = import.meta.env[apiConfig.keyEnv] || ''
   const response = await fetch(
-    '/openmodel/chat/completions',
+    apiConfig.endpoint,
     {
       method: 'POST',
       headers: {
@@ -22,7 +35,7 @@ export async function* streamChat(
         Authorization: `Bearer ${API_KEY}`,
       },
       body: JSON.stringify({
-        model: options?.model || 'deepseek-v4-flash',
+        model,
         messages,
         stream: true,
         temperature: options?.temperature ?? 0.7,
@@ -71,7 +84,7 @@ export async function createConversation(data: Partial<Conversation>): Promise<C
     id: crypto.randomUUID(),
     title: '新对话',
     messages: [],
-    model: 'deepseek-v4-flash',
+    model: 'openmodel:deepseek-v4-flash',
     createdAt: Date.now(),
     updatedAt: Date.now(),
     ...data,
@@ -102,7 +115,8 @@ export async function fetchGroups(): Promise<ConversationGroup[]> {
 
 export async function fetchModels(): Promise<ModelConfig[]> {
   return [
-    { provider: 'openmodel', model: 'deepseek-v4-flash', label: 'DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
+    { provider: 'sensenova', model: 'sensenova:deepseek-v4-flash', label: 'SenseNova DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
+    { provider: 'openmodel', model: 'openmodel:deepseek-v4-flash', label: 'OpenModel DeepSeek V4 Flash', temperature: 0.7, maxTokens: 4096, topP: 0.9, presencePenalty: 0, frequencyPenalty: 0 },
   ]
 }
 
